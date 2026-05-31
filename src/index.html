@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Giám sát nhịp tim PPG</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      background: #0b1220;
+      color: #e5e7eb;
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    .title {
+      font-size: 32px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      color: #94a3b8;
+      margin-bottom: 24px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 20px;
+    }
+
+    .card {
+      background: #111827;
+      border: 1px solid #1f2937;
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+    }
+
+    .card-label {
+      color: #94a3b8;
+      font-size: 14px;
+      margin-bottom: 12px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    .bpm-box {
+      min-height: 260px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .bpm-value {
+      font-size: 90px;
+      font-weight: 800;
+      line-height: 1;
+      color: #22c55e;
+    }
+
+    .bpm-unit {
+      margin-top: 10px;
+      font-size: 18px;
+      color: #cbd5e1;
+    }
+
+    .status-board {
+      width: 100%;
+      margin-top: 18px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: #0f172a;
+      border: 1px solid #1e293b;
+      font-size: 14px;
+    }
+
+    .status-name {
+      color: #cbd5e1;
+    }
+
+    .status-pill {
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.12);
+      color: #fbbf24;
+      white-space: nowrap;
+    }
+
+    .status-pill.ok {
+      color: #22c55e;
+      background: rgba(34, 197, 94, 0.12);
+    }
+
+    .status-pill.warn {
+      color: #fbbf24;
+      background: rgba(251, 191, 36, 0.12);
+    }
+
+    .status-pill.error {
+      color: #ef4444;
+      background: rgba(239, 68, 68, 0.12);
+    }
+
+    .controls {
+      width: 100%;
+      margin-top: 16px;
+      display: flex;
+      gap: 12px;
+    }
+
+    .control-btn {
+      flex: 1;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+
+    .control-btn:hover {
+      transform: translateY(-1px);
+      opacity: 0.96;
+    }
+
+    .start-btn {
+      background: #22c55e;
+      color: #08130c;
+    }
+
+    .stop-btn {
+      background: #ef4444;
+      color: #ffffff;
+    }
+
+    .chart-card {
+      min-height: 420px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .chart-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 320px;
+    }
+
+    canvas {
+      width: 100% !important;
+      height: 100% !important;
+    }
+
+    .footer-note {
+      margin-top: 12px;
+      font-size: 13px;
+      color: #64748b;
+    }
+
+    @media (max-width: 900px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      .bpm-box {
+        min-height: 220px;
+      }
+
+      .bpm-value {
+        font-size: 72px;
+      }
+
+      .chart-card {
+        min-height: 360px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <h1 class="title">Web giám sát nhịp tim</h1>
+    <p class="subtitle">HCMUT - Đồ án 1 - 2310346 - Hồ Bá Chiến</p>
+
+    <div class="grid">
+      <div class="card bpm-box">
+        <div class="card-label">Nhịp tim hiện tại</div>
+        <div id="bpmValue" class="bpm-value">--</div>
+        <div class="bpm-unit">BPM</div>
+
+        <div class="status-board">
+          <div class="status-row">
+            <span class="status-name">Firebase</span>
+            <span id="firebaseStatus" class="status-pill warn">Đang chờ</span>
+          </div>
+          <div class="status-row">
+            <span class="status-name">ESP32 Status</span>
+            <span id="espStatus" class="status-pill warn">Chưa có dữ liệu mới</span>
+          </div>
+          <div class="status-row">
+            <span class="status-name">Hệ thống vẽ biểu đồ</span>
+            <span id="runStatus" class="status-pill ok">Runing</span>
+          </div>
+        </div>
+
+        <div class="controls">
+          <button id="startBtn" class="control-btn start-btn">Start</button>
+          <button id="stopBtn" class="control-btn stop-btn">Stop</button>
+        </div>
+      </div>
+
+      <div class="card chart-card">
+        <div class="card-label"> Tín hiệu PPG thời gian thực</div>
+        <div class="chart-wrap">
+          <canvas id="ppgChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js";
+    import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-database.js";
+
+    // CẤU HÌNH FIREBASE
+    const firebaseConfig = {
+      apiKey: "AIzaSyDiXnxMe3R8XwQGow_Z7y9Ewppj3c-dGwK",
+      authDomain: "do-an-nhip-tim.firebaseapp.com",
+      databaseURL: "https://do-an-nhip-tim-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "do-an-nhip-tim",
+      storageBucket: "do-an-nhip-tim.firebasestorage.app",
+      messagingSenderId: "1001338620248",
+      appId: "1:1001338620248:web:2b4e151a70ba71b2b35d2d"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    // LẤY PHẦN TỬ HTML
+    const bpmValueEl = document.getElementById("bpmValue");
+    const firebaseStatusEl = document.getElementById("firebaseStatus");
+    const espStatusEl = document.getElementById("espStatus");
+    const runStatusEl = document.getElementById("runStatus");
+    const startBtn = document.getElementById("startBtn");
+    const stopBtn = document.getElementById("stopBtn");
+    const ctx = document.getElementById("ppgChart").getContext("2d");
+
+    // TẠO BIỂU ĐỒ
+    const maxPoints = 100;
+    const labels = [];
+    const waveData = [];
+
+    const ppgChart = new Chart(ctx, {
+      type: "line",
+      data: {
+        labels: labels,
+        datasets: [
+          {
+            label: "PPG Wave",
+            data: waveData,
+            borderColor: "#38bdf8",
+            borderWidth: 3,
+            tension: 0.3,
+            pointRadius: 0,
+            fill: false,
+            backgroundColor: "rgba(56, 189, 248, 0.08)"
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: false,
+        interaction: {
+          intersect: false
+        },
+        plugins: {
+          legend: {
+            display: false
+          },
+          tooltip: {
+            enabled: false
+          }
+        },
+        scales: {
+          x: {
+            display: false, // ẩn trục X cho sóng trôi mượt
+            grid: { display: false }
+          },
+          y: {
+            display: false, // Ẩn số bên rìa 
+
+            // KHÓA ZOOM 
+            min: 1300,
+            max: 2700
+          }
+        }
+      }
+    });
+
+    // =========================
+    // 4) BIẾN TRẠNG THÁI
+    // =========================
+    let isRunning = true;
+    let unsubscribeBPM = null;
+    let unsubscribeWave = null;
+    let hasFirebaseResponse = false;
+    let lastWaveTimestamp = 0;
+
+    function setPillState(element, text, state) {
+      element.textContent = text;
+      element.className = `status-pill ${state}`;
+    }
+
+    function setFirebaseConnected() {
+      hasFirebaseResponse = true;
+      setPillState(firebaseStatusEl, "Đã kết nối", "ok");
+    }
+
+    function setFirebaseError() {
+      setPillState(firebaseStatusEl, "Lỗi kết nối", "error");
+    }
+
+    function setRunState() {
+      if (isRunning) {
+        setPillState(runStatusEl, "Đang chạy", "ok");
+      } else {
+        setPillState(runStatusEl, "Đã dừng", "warn");
+      }
+    }
+
+    function setESPWaiting() {
+      setPillState(espStatusEl, "Chưa có dữ liệu mới", "warn");
+    }
+
+    function setESPConnected() {
+      setPillState(espStatusEl, "Connected", "ok");
+    }
+
+    function setESPTimeout() {
+      setPillState(espStatusEl, "Disconnected", "error");
+    }
+
+    // HÀM CẬP NHẬT BIỂU ĐỒ
+    function addWavePoint(value) {
+      labels.push("");
+      waveData.push(value);
+
+      if (waveData.length > maxPoints) {
+        labels.shift();
+        waveData.shift();
+      }
+
+      ppgChart.update("none");
+    }
+
+    function clearChart() {
+      labels.length = 0;
+      waveData.length = 0;
+      ppgChart.update("none");
+    }
+
+    // ĐỌC DỮ LIỆU FIREBASE
+    const bpmRef = ref(db, "HeartRate/BPM");
+    const waveRef = ref(db, "HeartRate/Wave_Value");
+
+    function startListening() {
+      if (unsubscribeBPM || unsubscribeWave) {
+        return;
+      }
+
+      isRunning = true;
+      setRunState();
+      setPillState(firebaseStatusEl, hasFirebaseResponse ? "Đã kết nối" : "Đang chờ", hasFirebaseResponse ? "ok" : "warn");
+
+      unsubscribeBPM = onValue(
+        bpmRef,
+        (snapshot) => {
+          const bpm = Number(snapshot.val());
+          setFirebaseConnected();
+
+          if (!Number.isNaN(bpm) && bpm > 0) {
+            bpmValueEl.textContent = Math.round(bpm);
+          }
+        },
+        (error) => {
+          console.error("Lỗi đọc BPM:", error);
+          setFirebaseError();
+        }
+      );
+
+      unsubscribeWave = onValue(
+        waveRef,
+        (snapshot) => {
+          const waveValue = Number(snapshot.val());
+          setFirebaseConnected();
+
+          if (!Number.isNaN(waveValue)) {
+            lastWaveTimestamp = Date.now();
+            setESPConnected();
+            addWavePoint(waveValue);
+          }
+        },
+        (error) => {
+          console.error("Lỗi đọc Wave_Value:", error);
+          setFirebaseError();
+          setESPTimeout();
+        }
+      );
+    }
+
+    function stopListening() {
+      if (typeof unsubscribeBPM === "function") {
+        unsubscribeBPM();
+        unsubscribeBPM = null;
+      }
+
+      if (typeof unsubscribeWave === "function") {
+        unsubscribeWave();
+        unsubscribeWave = null;
+      }
+
+      isRunning = false;
+      setRunState();
+      setPillState(firebaseStatusEl, "Đã tạm dừng", "warn");
+      setPillState(espStatusEl, "Đã tạm dừng", "warn");
+    }
+
+    // NÚT START / STOP
+    startBtn.addEventListener("click", () => {
+      startListening();
+    });
+
+    stopBtn.addEventListener("click", () => {
+      stopListening();
+    });
+
+    // THEO DÕI ESP32 CÒN GỬI DỮ LIỆU HAY KHÔNG
+    setRunState();
+    setESPWaiting();
+    startListening();
+
+    setInterval(() => {
+      if (!isRunning) {
+        return;
+      }
+
+      if (!hasFirebaseResponse) {
+        setPillState(firebaseStatusEl, "Đang chờ", "warn");
+      }
+
+      if (lastWaveTimestamp === 0) {
+        setESPWaiting();
+        return;
+      }
+
+      const diffMs = Date.now() - lastWaveTimestamp;
+
+      if (diffMs <= 5000) {
+        setESPConnected();
+      } else {
+        setESPTimeout();
+      }
+    }, 1000);
+
+    // nhấn phím R để xóa biểu đồ
+    window.addEventListener("keydown", (event) => {
+      if (event.key === "r" || event.key === "R") {
+        clearChart();
+      }
+    });
+  </script>
+</body>
+
+</html>
