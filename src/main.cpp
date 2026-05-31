@@ -9,9 +9,9 @@
 // ==========================================
 // 1. THÔNG TIN WI-FI VÀ FIREBASE
 // ==========================================
-#define WIFI_SSID "Chien"
-#define WIFI_PASSWORD "@12356789"
-#define API_KEY "AIzaSyDIxmxMe3R0XwQGow_z7y9Ewppj3c-dGWk"
+#define WIFI_SSID "Name"
+#define WIFI_PASSWORD "your_Password"
+#define API_KEY "your_KEY-API"
 #define DATABASE_URL                                                           \
   "do-an-nhip-tim-default-rtdb.asia-southeast1.firebasedatabase.app"
 
