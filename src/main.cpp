@@ -13,7 +13,7 @@
 #define WIFI_PASSWORD "your_Password"
 #define API_KEY "your_KEY-API"
 #define DATABASE_URL                                                           \
-  "do-an-nhip-tim-default-rtdb.asia-southeast1.firebasedatabase.app"
+  "your_link"
 
 // ==========================================
 // 2. CLASS XỬ LÝ NHỊP TIM
